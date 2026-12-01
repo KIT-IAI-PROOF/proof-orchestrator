@@ -216,7 +216,7 @@ public class OrchestrationService {
 
             while( ! this.workflowService.isStartable() ) {
             	try {
-            		System.out.println("WF-Service: not yet startable, waiting for 500ms ...");
+            		LoggingHelper.info().log("WF Service is not yet startable, waiting for 500ms ...");
             		Thread.sleep(500);
             	} catch (InterruptedException e) {
             		e.printStackTrace();
@@ -244,7 +244,6 @@ public class OrchestrationService {
     public synchronized void setBlockStatus(NotifyMessage notifyMessage) {
         final Integer blockId = notifyMessage.getLocalBlockId();
         final SimulationStatus blockStatus = notifyMessage.getBlockStatus();
-        boolean shuttingDown = false;
 
         try {
             LoggingHelper.debug()
@@ -299,9 +298,6 @@ public class OrchestrationService {
 					}
 				}
 				case SHUT_DOWN -> {
-//					if( shuttingDown ) {
-//						LoggingHelper.warn().log("Workflow is already shutting down, status message SHUT_DOWN ignored");
-//					}
 		            if ( this.statusHelper.areAllStatus(SimulationStatus.SHUT_DOWN) )
 		            {
                         // Stop the execution specific logging
@@ -309,7 +305,6 @@ public class OrchestrationService {
                         LoggingHelper.debug().log("=== Shutting down execution '%s'", executionId);
                         this.workflowService.setSimulationStatus(SimulationStatus.SHUT_DOWN);
 
-		            	shuttingDown = true;
 		                // Dispatch the actual cleanup (queue deletion, consumer shutdown, master
 		                // callback) to a dedicated worker thread instead of running it inline on
 		                // this RabbitMQ listener-container consumer thread. shutdownWorkflow() calls
@@ -450,9 +445,6 @@ public class OrchestrationService {
         	return;
     	}
     	
-    	LoggingHelper.debug().log("Notifying proof-master that execution '%s' finished. MasterCallbackURL: %s", executionId, this.orchestrationConfig.getMasterCallbackUrl().toString());
-    	
-    	
         this.orchestrationConfig.getMasterCallbackUrl().ifPresentOrElse(callbackUrl -> {
             try {
                 final var uri = org.springframework.web.util.UriComponentsBuilder.fromHttpUrl(callbackUrl)
@@ -464,6 +456,9 @@ public class OrchestrationService {
                         .uri(uri)
                         .retrieve()
                         .toBodilessEntity()
+                        // a stale pooled connection closed by the master is retried once on a fresh connection
+                        .retryWhen(reactor.util.retry.Retry.fixedDelay(1, java.time.Duration.ofMillis(200))
+                                .filter(reactor.netty.http.client.PrematureCloseException.class::isInstance))
                         .block();
                 LoggingHelper.info().log("==>  Notified proof-master that execution '%s' finished", executionId);
             } catch (Exception e) {
@@ -485,7 +480,11 @@ public class OrchestrationService {
             if (!this.shutdownExecutor.awaitTermination(5, TimeUnit.SECONDS)) {
                 this.shutdownExecutor.shutdownNow();
             }
+            else {
+                LoggingHelper.debug().log("shutting down executor: timeout elapsed before termination!");
+            }
         } catch (InterruptedException e) {
+        	LoggingHelper.debug().log("shutting down executor:  waiting for termination interrupted!");
             this.shutdownExecutor.shutdownNow();
             Thread.currentThread().interrupt();
         }
