@@ -173,7 +173,7 @@ public class OrchestrationService {
                     }
                     case DOCKER -> {
                         try {
-                            this.dockerHelper.processDockerExecution(workflow, executionId);
+                            this.dockerHelper.processDockerExecution(workflow, execution);
                         } catch (Exception e) {
                             LoggingHelper.error().log("ERROR processing docker! " + e.getMessage());
                             this.abortWorkflow(executionId);  // @TODO:  BS.STOPPED oder ABORTED besser?
