@@ -173,7 +173,7 @@ public class OrchestrationService {
                     }
                     case DOCKER -> {
                         try {
-                            this.dockerHelper.processDockerExecution(workflow, executionId);
+                            this.dockerHelper.processDockerExecution(workflow, execution);
                         } catch (Exception e) {
                             LoggingHelper.error().log("ERROR processing docker! " + e.getMessage());
                             this.abortWorkflow(executionId);  // @TODO:  BS.STOPPED oder ABORTED besser?
@@ -224,6 +224,9 @@ public class OrchestrationService {
             	}
             }
             LoggingHelper.debug().log("WFC is startable, scheduling  WFC !");
+            // TODO: REFACTOR: 
+            // - better use prepareInitStep or prepareFirstStep?
+            // - better use WAITING until all blocks send back READY 
             this.workflowService.prepareNextStepForAllBlocks(); // prepareInitStep oder prepareFirstStep ??? Problem: erster Step ohne Values für Blöcke der 2. Stufe
             this.scheduleService.schedule(this.workflowService);
             this.workflowService.setSimulationStatus(SimulationStatus.READY);  // TODO::?? => WAITING setzen, bis alle Worker sich mit READY zurückgemeldet haben
