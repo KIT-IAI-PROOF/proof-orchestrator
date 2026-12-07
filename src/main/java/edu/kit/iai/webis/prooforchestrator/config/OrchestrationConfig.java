@@ -11,8 +11,6 @@ import java.util.Optional;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Configuration;
 
-import io.kubernetes.client.proto.V1.NodeSystemInfoOrBuilder;
-
 @Configuration
 public class OrchestrationConfig {
     /**
