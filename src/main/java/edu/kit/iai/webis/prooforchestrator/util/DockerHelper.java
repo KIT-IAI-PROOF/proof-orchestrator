@@ -95,6 +95,7 @@ public class DockerHelper {
         LoggingHelper.debug().log("Input:\nworkerLogDir: %s,\nLabel: %s,\nID: %s", this.workerLoggingDir, execution.getName(), execution.getId());
         Function<String, String> getPropertyOrNull = property -> (property == null ? "null" : property);
         String label = getPropertyOrNull.apply(execution.getName());
+//        label = label.replaceAll("[^a-zA-Z0-9]", "_");
         String id = getPropertyOrNull.apply(execution.getId());
         String replaced = this.workerLoggingDir.replace(StringTemplates.PLACEHOLDER_EXECUTION_LABEL, label).
             replace(StringTemplates.PLACEHOLDER_EXECUTION_ID, id);
@@ -197,7 +198,9 @@ public class DockerHelper {
             String workspaceDir = this.orchestrationConfig.getWorkspaceDir();
 
             LoggingHelper.info().log("Using volume '%s' with location '%s' and logging dir: '%s'", this.filesVolumeName, workspaceDir, workerLogDir);
-            String executionID = execution.getId();
+            
+            final String networkName = this.orchestrationConfig.getNetworkName();
+            
             for (Block block : workflow.getBlocks().values()) {
                 executor.submit(() -> {
                     String imageLocation = block.getContainerImage();
@@ -214,14 +217,14 @@ public class DockerHelper {
                     Bind pyFiles = new Bind(this.filesVolumeName, new Volume(workspaceDir));
                     try {
                     	HostConfig hostConfig = HostConfig.newHostConfig()
-                    			.withNetworkMode("proof")
+                    			.withNetworkMode(networkName)
                     			.withBinds(pyFiles)
                     			.withExtraHosts("host.docker.internal:host-gateway");
-                        List<String> envVars = this.getWorkerEnvVars(workflow, block, executionID, workerLogDir);
+                        List<String> envVars = this.getWorkerEnvVars(workflow, block, execution.getId(), workerLogDir);
                         // Log the equivalent Docker CLI command for debugging
-                        StringBuilder dockerCmd = new StringBuilder("docker run -d");
+                        StringBuilder dockerCmd = new StringBuilder(StringTemplates.DOCKER_RUN_DETACH);
                         dockerCmd.append(" --name ").append(name);
-                        dockerCmd.append(" --network proof");
+                        dockerCmd.append(" --network ").append(networkName);
                         dockerCmd.append(" -v " + this.filesVolumeName + ":" + workspaceDir);
                         for (String envVar : envVars) {
                             dockerCmd.append(" -e \"").append(envVar).append("\"");
