@@ -122,6 +122,12 @@ public class OrchestrationConfig {
 	@Value("${proof.worker.logging.config:#{null}}")
 	private String workerLogbackFile;
 	
+	/**
+	 * The network name for the PROOF docker environment. Defaulted to 'proof'
+	 */
+	@Value("${proof.network:proof}")
+	private String networkName;
+	
     /**
      * still used by KubernetesService
      * @return
@@ -200,5 +206,9 @@ public class OrchestrationConfig {
 	
 	public String getWorkerLogbackFile() {
 		return workerLogbackFile;
+	}
+	
+	public String getNetworkName() {
+		return networkName;
 	}
 }

@@ -71,6 +71,8 @@ public class StringTemplates {
     public static final String PLACEHOLDER_EXECUTION_ID = "%EXEC_ID";
     public static final String PLACEHOLDER_EXECUTION_LABEL = "%EXEC_LABEL";
 
+    public static final String DOCKER_RUN_DETACH = "docker run -d";
+    
     private final static char STAR = '*';
     private final static char BLNK = ' ';
 
