@@ -66,7 +66,7 @@ public class OrchestrationService {
     private final ExecutorService shutdownExecutor = Executors.newSingleThreadExecutor(
             r -> new Thread(r, "workflow-shutdown"));
     
-    private final static int STARTABLE_TIMEOUT = 500;
+    private final static int STARTABLE_TIMEOUT = 500;   // [ms]
 
     public OrchestrationService(final OrchestrationConfig orchestrationConfig,
                                 final ScheduleService scheduleService,
