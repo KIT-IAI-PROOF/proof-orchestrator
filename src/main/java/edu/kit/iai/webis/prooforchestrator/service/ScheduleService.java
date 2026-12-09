@@ -7,8 +7,6 @@ package edu.kit.iai.webis.prooforchestrator.service;
 import java.util.List;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
-import java.util.concurrent.ThreadPoolExecutor;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.stereotype.Service;
@@ -22,7 +20,6 @@ import edu.kit.iai.webis.proofutils.LoggingHelper;
 import edu.kit.iai.webis.proofutils.io.MQSyncProducer;
 import edu.kit.iai.webis.proofutils.model.SimulationPhase;
 import edu.kit.iai.webis.proofutils.model.SimulationStatus;
-import edu.kit.iai.webis.proofutils.model.SimulationStrategy;
 
 
 @Service
@@ -35,8 +32,8 @@ public class ScheduleService {
     // Delay to be used to schedule createCheckTask when shutting down
     private final Integer SHUTDOWN_DELAY = 1000;   // [ms]
     private Long workerTimeout_ms = 10000L;
+    // Varibales used for every execution run.
     private Long elapsedTime_ms = 0L;
-
 	private static boolean shuttingDown = false;
 
     public ScheduleService(final MQSyncProducer mqSyncProducer,
@@ -52,8 +49,10 @@ public class ScheduleService {
      * @param workflowService Workflow to schedule
      */
     public void schedule(final WorkflowService workflowService) {
-        // Reset the elapsed time per execution.
+        // Reset the elapsed time and shuttingDown per execution.
         this.elapsedTime_ms = 0L;
+        shuttingDown = false;
+
         this.stepDuration = workflowService.getStepBasedDuration();
         this.workerTimeout_ms = workflowService.getWorkflow().getStepBasedConfig().getWorkerTimeout() * 1000;
         
