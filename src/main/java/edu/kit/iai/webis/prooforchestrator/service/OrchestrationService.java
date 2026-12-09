@@ -4,6 +4,7 @@
  */
 package edu.kit.iai.webis.prooforchestrator.service;
 
+import java.time.Duration;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.concurrent.ExecutorService;
@@ -64,6 +65,8 @@ public class OrchestrationService {
     // thread that received the triggering notify message.
     private final ExecutorService shutdownExecutor = Executors.newSingleThreadExecutor(
             r -> new Thread(r, "workflow-shutdown"));
+    
+    private final static int STARTABLE_TIMEOUT = 500;   // [ms]
 
     public OrchestrationService(final OrchestrationConfig orchestrationConfig,
                                 final ScheduleService scheduleService,
@@ -216,8 +219,8 @@ public class OrchestrationService {
 
             while( ! this.workflowService.isStartable() ) {
             	try {
-            		LoggingHelper.info().log("WF Service is not yet startable, waiting for 500ms ...");
-            		Thread.sleep(500);
+            		LoggingHelper.info().log("WF Service is not yet startable, waiting for %dms ...", STARTABLE_TIMEOUT);
+            		Thread.sleep(Duration.ofMillis(STARTABLE_TIMEOUT));
             	} catch (InterruptedException e) {
             		e.printStackTrace();
             		break;
@@ -242,7 +245,6 @@ public class OrchestrationService {
      * set the status of a block that is coming from the worker via {@link MQNotifyHandler}
      *
      * @param notifyMessage the message from the worker
-     *                      TODO:  use StatusHelper ?
      */
     public synchronized void setBlockStatus(NotifyMessage notifyMessage) {
         final Integer blockId = notifyMessage.getLocalBlockId();
@@ -369,6 +371,8 @@ public class OrchestrationService {
 	        	this.workflowService.abortBlocks(this.kubernetesService);
 	        }
 
+	        this.consumerManager.stopConsumers();
+
 	        // deleting Queues and Exchanges
 	        for (Block block : this.workflowService.getWorkflow().getBlocks().values()) {
 	        	
@@ -395,7 +399,6 @@ public class OrchestrationService {
 	        	}
 	        }
 	        
-	    	this.consumerManager.stopConsumers();
 	    	this.amqpService.deleteOutputExchanges(this.workflowService.getOutPorts());
 	    	this.amqpService.deleteInputQueues(this.workflowService.getInPorts());
 
